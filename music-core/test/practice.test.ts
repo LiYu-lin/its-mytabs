@@ -310,4 +310,46 @@ describe("PracticeEngine", () => {
         expect(engine.beatDurationSec).toBeCloseTo(1, 10);
         expect(engine.barDurationSec).toBeCloseTo(4, 10);
     });
+
+    it("seeks to any bar inside the loop and skips the count-in", () => {
+        const engine = new PracticeEngine({
+            bpm: 100,
+            timeSignature: FOUR_FOUR,
+            totalBars: 6,
+            loopStartBar: 1,
+            loopEndBar: 4,
+            countInBars: 1,
+        });
+        engine.start();
+        const seeked = engine.seekToBar(3);
+        expect(seeked.phase).toBe("playing");
+        expect(seeked.isCountIn).toBe(false);
+        expect(seeked.barIndex).toBe(3);
+        expect(seeked.beatInBar).toBe(0);
+        expect(seeked.guitarActive).toBe(true);
+        // Playback continues from the seeked bar and wraps into the loop start.
+        for (let i = 0; i < 4; i++) engine.advanceBeat();
+        expect(engine.state.barIndex).toBe(4);
+        for (let i = 0; i < 4; i++) engine.advanceBeat();
+        expect(engine.state.barIndex).toBe(1);
+        expect(engine.state.loopCount).toBe(1);
+    });
+
+    it("clamps seek targets to the loop and is a no-op while stopped", () => {
+        const engine = new PracticeEngine({
+            bpm: 100,
+            timeSignature: FOUR_FOUR,
+            totalBars: 4,
+            loopStartBar: 0,
+            loopEndBar: 3,
+            countInBars: 0,
+        });
+        // Still idle: seek does nothing.
+        expect(engine.seekToBar(2).phase).toBe("idle");
+        engine.start();
+        expect(engine.seekToBar(99).barIndex).toBe(3);
+        expect(engine.seekToBar(-5).barIndex).toBe(0);
+        engine.stop();
+        expect(engine.seekToBar(1).phase).toBe("stopped");
+    });
 });

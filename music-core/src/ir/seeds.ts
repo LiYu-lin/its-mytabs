@@ -118,6 +118,31 @@ export const DEMO_SONGS: SongIR[] = [
     createDemoWaltzTripletArpeggio(),
 ];
 
+/**
+ * A tiny chord loop for the standalone Rhythm Lab: the user edits rhythm
+ * patterns without opening any song. 4 bars of Em C G D in G major, 4/4.
+ */
+export function createRhythmLabLoop(): SongIR {
+    const lab = createDemoFolkPopStrum();
+    lab.meta = {
+        ...lab.meta,
+        id: "rhythm-lab-loop",
+        title: "Rhythm Lab Loop",
+        artist: "MyTabs Coach",
+        bpm: 92,
+    };
+    // Keep only the 4-bar Em C G D intro as a standalone loop.
+    lab.sections = lab.sections.slice(0, 1);
+    let nextIndex = 0;
+    for (const section of lab.sections) {
+        for (const bar of section.bars) {
+            bar.index = nextIndex++;
+        }
+    }
+    lab.defaultPatternId = "driving-8th-strum";
+    return lab;
+}
+
 export function getDemoSong(id: string): SongIR | undefined {
     return DEMO_SONGS.find((s) => s.meta.id === id);
 }

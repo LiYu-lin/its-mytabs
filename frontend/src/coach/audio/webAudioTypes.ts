@@ -50,7 +50,8 @@ export interface AudioDestinationLike {
 }
 
 export interface AudioContextLike {
-    readonly currentTime: number;
+    /** Writable so unit-test doubles can move the clock. */
+    currentTime: number;
     readonly sampleRate: number;
     readonly destination: AudioDestinationLike;
     resume(): Promise<void> | void;

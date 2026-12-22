@@ -230,6 +230,24 @@ export class PracticeEngine {
         this.bpm = Math.max(30, Math.min(240, Math.round(bpm)));
     }
 
+    /**
+     * Jump playback to a bar inside the loop at beat 0, skipping any count-in
+     * (used by pause/resume and chart click seeks). Playback must have been
+     * started before; a seek while idle/stopped is a no-op.
+     */
+    seekToBar(barIndex: number): PracticeState {
+        if (this.phase === "idle" || this.phase === "stopped") {
+            return this.snapshot();
+        }
+        const target = clampInt(barIndex, this.config.loopStartBar, this.config.loopEndBar);
+        this.phase = "playing";
+        this.countingIn = false;
+        this.countInBeatIndex = -1;
+        this.barIndex = target;
+        this.beatInBar = 0;
+        return this.snapshot();
+    }
+
     advanceBeat(): PracticeState {
         return this.advanceBeats(1);
     }

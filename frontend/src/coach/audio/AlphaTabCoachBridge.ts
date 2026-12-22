@@ -9,7 +9,7 @@
 import { fromAlphaTabScore } from "@music-core/parsers/fromAlphaTabScore.ts";
 import type { AlphaTabScoreDTO } from "@music-core/parsers/fromAlphaTabScore.ts";
 import type { SongIR } from "@music-core/ir/types.ts";
-import { type MuteDropConfig, PracticeEngine, type SpeedTrainerConfig } from "@music-core/practice/PracticeEngine.ts";
+import { type MuteDropConfig, PracticeEngine, type PracticeState, type SpeedTrainerConfig } from "@music-core/practice/PracticeEngine.ts";
 
 /** alphaTab ticks per quarter note (MidiUtils.QuarterTime). */
 const TICKS_PER_QUARTER = 960;
@@ -266,8 +266,8 @@ export class AlphaTabCoachBridge {
     }
 
     private applyPracticeEffects(
-        before: ReturnType<PracticeEngine["state"]["valueOf"]>,
-        after: ReturnType<PracticeEngine["state"]["valueOf"]>,
+        before: PracticeState,
+        after: PracticeState,
     ): void {
         if (after.loopCount > before.loopCount) {
             // Speed Trainer stepped at the loop boundary: mirror it in alphaTab.
@@ -308,7 +308,7 @@ export class AlphaTabCoachBridge {
         this.emitBar(targetBar, this.engine.state);
     }
 
-    private emitBar(barIndex: number, state: ReturnType<PracticeEngine["state"]["valueOf"]>): void {
+    private emitBar(barIndex: number, state: PracticeState): void {
         this.options.onBarChange?.({
             barIndex,
             isGapMuted: state.isGapMuted,

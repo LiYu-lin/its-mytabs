@@ -54,7 +54,13 @@ export function createMockAudioContext(initialTime = 100): MockAudioContext {
         }),
         createOscillator: () => ({
             type: "sine",
-            frequency: { setValueAtTime: () => {} },
+            frequency: {
+                value: 440,
+                setValueAtTime: () => {},
+                linearRampToValueAtTime: () => {},
+                exponentialRampToValueAtTime: () => {},
+                setTargetAtTime: () => {},
+            },
             connect: () => {},
             disconnect: () => {},
             start: (when?: number) => {
@@ -65,8 +71,20 @@ export function createMockAudioContext(initialTime = 100): MockAudioContext {
         }),
         createBiquadFilter: () => ({
             type: "lowpass",
-            frequency: { setValueAtTime: () => {} },
-            Q: { setValueAtTime: () => {} },
+            frequency: {
+                value: 440,
+                setValueAtTime: () => {},
+                linearRampToValueAtTime: () => {},
+                exponentialRampToValueAtTime: () => {},
+                setTargetAtTime: () => {},
+            },
+            Q: {
+                value: 1,
+                setValueAtTime: () => {},
+                linearRampToValueAtTime: () => {},
+                exponentialRampToValueAtTime: () => {},
+                setTargetAtTime: () => {},
+            },
             connect: () => {},
             disconnect: () => {},
         }),

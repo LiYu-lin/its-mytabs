@@ -105,7 +105,7 @@ describe("alphaTab score extraction", () => {
         // alphaTab tunings are high->low; SongIR wants low->high.
         expect(dto.tuning).toEqual([40, 45, 50, 55, 59, 64]);
         expect(dto.masterBars).toHaveLength(4);
-        expect(dto.masterBars[3].section).toEqual({ text: "Chorus" });
+        expect(dto.masterBars![3].section).toEqual({ text: "Chorus" });
         expect(dto.bars?.[0].beats?.[0]).toEqual({ chord: "Em", beatOffset: 0 });
         expect(dto.bars?.[0].beats?.[1]).toEqual({ chord: "C", beatOffset: 1 });
         expect(dto.bars?.[1].beats?.[0]).toEqual({ chord: "G", beatOffset: 0 });

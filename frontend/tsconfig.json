@@ -1,7 +1,10 @@
 {
     "compilerOptions": {
         "module": "esnext",
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM"],
         "moduleResolution": "bundler",
+        "skipLibCheck": true,
         "baseUrl": "..",
         "paths": {
             "@music-core": ["music-core/src/index.ts"],

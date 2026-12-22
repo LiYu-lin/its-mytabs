@@ -28,7 +28,7 @@ export interface AlphaTabBarDTO {
     /** Real alphaTab Bar objects keep beats under voices[i].beats. */
     voices?: Array<{ beats?: AlphaTabBeatDTO[] }>;
     /** Section marker associated with the bar. */
-    section?: { text?: string; title?: string; name?: string } | string | null;
+    section?: { text?: string | null; title?: string; name?: string } | string | null;
     /** Per-bar chord names (simpler alternative for scores without beat chords). */
     chords?: string[];
 }
@@ -46,7 +46,7 @@ export interface AlphaTabScoreDTO {
     capo?: number | null;
     tuning?: number[] | null;
     timeSignature?: Partial<TimeSignature> | number | null;
-    masterBars?: Array<{ timeSignatureNumerator?: number; timeSignatureDenominator?: number; section?: { text?: string; title?: string } | string | null }>;
+    masterBars?: Array<{ timeSignatureNumerator?: number; timeSignatureDenominator?: number; section?: { text?: string | null; title?: string } | string | null }>;
     bars?: AlphaTabBarDTO[];
     staves?: AlphaTabStaffDTO[];
     tracks?: Array<{ name?: string; staves?: AlphaTabStaffDTO[] }>;

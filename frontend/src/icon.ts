@@ -11,6 +11,7 @@ import {
     faArrowRightFromBracket,
     faArrowRightToBracket,
     faCheck,
+    faDrum,
     faFile,
     faFolder,
     faGear,
@@ -42,6 +43,7 @@ library.add([
     faArrowLeft,
     faPen,
     faTrash,
+    faDrum,
 ]);
 
 export { FontAwesomeIcon };

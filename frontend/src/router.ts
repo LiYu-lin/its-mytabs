@@ -8,6 +8,7 @@ import Login from "./pages/Login.vue";
 import TabConfig from "./pages/TabConfig.vue";
 import Settings from "./pages/Settings.vue";
 import TabNew from "./pages/TabNew.vue";
+import RhythmLab from "./coach/components/RhythmLabPage.vue";
 
 const Tab = () => import("./pages/Tab.vue");
 
@@ -53,6 +54,12 @@ const routes: RouteRecordRaw[] = [
                         path: "/settings",
                         component: Settings,
                     },
+                    {
+                        name: "rhythmLab",
+                        path: "/rhythm-lab",
+                        component: RhythmLab,
+                        meta: { hideFooter: true },
+                    },
                 ],
             },
             {
@@ -78,12 +85,13 @@ export const router = createRouter({
 // Demo mode navigation guard
 router.beforeEach((to, from, next) => {
     if (window.isDemo === true) {
-        // Allow access to Settings, Tab pages, and Register (setup) page only
+        // Allow access to Settings, Tab pages, Rhythm Lab and Register (setup) page only
         const isTabPage = to.path.startsWith("/tab/");
         const isSettingsPage = to.path === "/settings";
         const isRegisterPage = to.path === "/register";
+        const isRhythmLabPage = to.path === "/rhythm-lab";
 
-        if (!isTabPage && !isSettingsPage && !isRegisterPage) {
+        if (!isTabPage && !isSettingsPage && !isRegisterPage && !isRhythmLabPage) {
             // Redirect to demo tab
             next("/tab/1?audio=youtube-VuKSlOT__9s&track=2");
         } else {

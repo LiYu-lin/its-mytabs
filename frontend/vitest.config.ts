@@ -3,7 +3,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
     test: {
-        include: ["src/coach/audio/**/*.test.ts"],
+        include: ["src/coach/**/*.test.ts"],
         environment: "node",
     },
     resolve: {

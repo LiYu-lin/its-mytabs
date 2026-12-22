@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SONGS, createDemoFolkPopStrum, createDemoMelancholicArpeggio, createDemoWaltzTripletArpeggio, getDemoSong } from "../src/ir/seeds.ts";
+import { DEMO_SONGS, createDemoFolkPopStrum, createDemoMelancholicArpeggio, createDemoWaltzTripletArpeggio, createRhythmLabLoop, getDemoSong } from "../src/ir/seeds.ts";
 import { BUILT_IN_PATTERNS, clonePattern, findRhythmPattern, getBuiltInPattern, validatePattern } from "../src/music/patterns.ts";
 import { noteToPitchClass } from "../src/music/notes.ts";
 import { FunctionalDegreePass } from "../src/passes/functional.ts";
@@ -134,5 +134,16 @@ describe("Built-in rhythm patterns", () => {
                 }
             }
         }
+    });
+
+    it("rhythm lab loop is a self-contained 4-bar 4/4 practice seed", () => {
+        const lab = createRhythmLabLoop();
+        expect(lab.meta.id).toBe("rhythm-lab-loop");
+        expect(lab.meta.timeSignature).toEqual({ numerator: 4, denominator: 4 });
+        expect(lab.meta.bpm).toBe(92);
+        const bars = lab.sections.flatMap((s) => s.bars);
+        expect(bars).toHaveLength(4);
+        expect(bars.map((b) => b.chords[0].raw)).toEqual(["Em", "C", "G", "D"]);
+        expect(findRhythmPattern(lab.defaultPatternId).timeSignature).toEqual({ numerator: 4, denominator: 4 });
     });
 });

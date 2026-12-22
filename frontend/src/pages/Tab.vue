@@ -21,6 +21,8 @@ import { isLoggedIn } from "../auth-client.js";
 import { getKeySignature } from "../util.ts";
 import { countIn } from "../count-in.ts";
 import { setupSelection } from "../selection.ts";
+import DualWorkspace from "../coach/components/DualWorkspace.vue";
+import { useCoachStore } from "../coach/stores/useCoachStore.ts";
 
 const alphaTab = await import("@coderline/alphatab");
 const { ScrollMode, StaveProfile } = alphaTab;
@@ -46,7 +48,7 @@ export default defineComponent({
 
     youtubePlayer: null,
 
-    components: { FontAwesomeIcon, BDropdownDivider, BDropdownItem, BDropdown },
+    components: { FontAwesomeIcon, BDropdownDivider, BDropdownItem, BDropdown, DualWorkspace },
     emits: ["setFixedHeader"],
     data() {
         return {
@@ -89,6 +91,13 @@ export default defineComponent({
                 // element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.isContentEditable
 
                 if (e.code === "Space") {
+                    // Coach audio is active: keep Space for typing in inputs.
+                    const coachTarget = e.target;
+                    const coachInputFocused = coachTarget instanceof HTMLElement &&
+                        (coachTarget.tagName === "INPUT" || coachTarget.tagName === "TEXTAREA" || coachTarget.isContentEditable);
+                    if (coachInputFocused && useCoachStore().isCoachAudioSource.value) {
+                        return;
+                    }
                     e.preventDefault();
                     this.playPause();
                 } else if (e.code === "ArrowLeft") {
@@ -114,9 +123,37 @@ export default defineComponent({
             simpleSyncSecond: -1,
             toolbarAutoHide: false,
             isInitializingAudio: false, // Flag to prevent sync point clearing during audio init
+            coachApiTick: 0, // Bumped whenever the alphaTab api is created/destroyed (drives DualWorkspace)
         };
     },
     computed: {
+        /** Reactive handle for the coach workspace (api itself is not reactive). */
+        coachTabApi() {
+            return this.coachApiTick > 0 ? this.api : undefined;
+        },
+
+        coachNativeControls() {
+            return {
+                playPause: () => this.playPause(),
+                stop: () => {
+                    this.playing = false;
+                    this.api?.stop();
+                },
+                setSpeed: (bpm) => {
+                    const tempo = this.api?.score?.tempo ?? 0;
+                    if (tempo > 0) {
+                        this.api.playbackSpeed = bpm / tempo;
+                    }
+                },
+            };
+        },
+
+        /** Hide the native tablature when the functional-only view is active. */
+        coachTabHidden() {
+            const coach = useCoachStore();
+            return coach.state.viewMode === "functional" && coach.state.source !== null;
+        },
+
         animatedCursor() {
             return this.setting.cursor === "animated" || this.setting.scrollMode === ScrollMode.Smooth;
         },
@@ -431,6 +468,8 @@ export default defineComponent({
     },
     beforeUnmount() {
         console.log("Before unmount");
+        // Stop any coach playback before the container (and its api) dies.
+        useCoachStore().forceStopAll();
         this.destroyContainer();
         window.removeEventListener("keydown", this.keyEvents);
         window.removeEventListener("pointerdown", this.keepAudioDeviceAwake);
@@ -483,6 +522,11 @@ export default defineComponent({
             this.enableCountIn = !this.enableCountIn;
         },
 
+        /** Leave coach/demo mode and rebuild the native .gp view. */
+        reloadNativeTab() {
+            return this.load(this.getConfig("trackID", -1));
+        },
+
         metronome() {
             this.enableMetronome = !this.enableMetronome;
         },
@@ -492,6 +536,13 @@ export default defineComponent({
         },
 
         playPause() {
+            // Coach (demo/SongIR) songs are driven by the Web Audio engine.
+            const coach = useCoachStore();
+            if (coach.isCoachAudioSource.value) {
+                coach.togglePlay();
+                return;
+            }
+
             if (!this.api || !this.ready) {
                 return;
             }
@@ -521,6 +572,12 @@ export default defineComponent({
          * count-in. When count-in is enabled, stop first and count in again.
          */
         startPlayback() {
+            // Coach (demo/SongIR) songs never touch the native player.
+            if (useCoachStore().isCoachAudioSource.value) {
+                useCoachStore().togglePlay();
+                return;
+            }
+
             if (this.playing && this.enableCountIn) {
                 this.api.pause();
 
@@ -870,6 +927,9 @@ export default defineComponent({
                 // Exposing api to window for debugging
                 window.api = this.api;
 
+                // Notify the coach workspace that a new api instance exists.
+                this.coachApiTick++;
+
                 // Custom selection handles + "click keeps the selection" behavior
                 this.selectionController = setupSelection(this.$refs.bassTabContainer, this.api);
 
@@ -1027,6 +1087,8 @@ export default defineComponent({
         destroyContainer() {
             this.api?.destroy();
             this.api = undefined;
+            // Notify the coach workspace that the api is gone.
+            this.coachApiTick++;
 
             // Remove custom selection handles + restore alphaTab's default method
             this.selectionController?.clear();
@@ -1812,7 +1874,13 @@ export default defineComponent({
         <div class="key-signature badge bg-secondary" v-if="keySignature && setting.showKeySignature">
             {{ keySignature }}
         </div>
-        <div ref="bassTabContainer" v-pre></div>
+
+        <!-- Dual-view coach workspace (Split | Functional | Tab + Demo loader) -->
+        <DualWorkspace :tab-api="coachTabApi" :native-controls="coachNativeControls" :reload-native="reloadNativeTab" />
+
+        <div :class='{ "coach-tab-hidden": coachTabHidden }'>
+            <div ref="bassTabContainer" v-pre></div>
+        </div>
 
         <!-- Just add a margin, don't let youtube player overlay the tab -->
         <div :class='{ "yt-margin": currentAudio.startsWith(`youtube-`) }'></div>
@@ -1968,6 +2036,11 @@ $youtube-height: 200px;
 .yt-margin {
     width: 1px;
     height: $youtube-height !important;
+}
+
+// Coach functional-only view hides the native tablature container.
+.coach-tab-hidden {
+    display: none;
 }
 
 .toolbar {

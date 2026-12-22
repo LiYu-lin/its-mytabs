@@ -22,6 +22,8 @@ export interface LookaheadSchedulerOptions {
     clickSynth?: ClickSynth;
     lookaheadSeconds?: number;
     pollIntervalMs?: number;
+    /** Optional live metronome filter (e.g. Beat-Only mode drops subdivisions). */
+    clickFilter?: (event: ClickEvent) => boolean;
     setIntervalFn?: (callback: () => void, milliseconds: number) => ReturnType<typeof setInterval>;
     clearIntervalFn?: (handle: ReturnType<typeof setInterval>) => void;
     onCursor?: (cursor: PlaybackCursor) => void;
@@ -45,6 +47,7 @@ export class LookaheadScheduler {
     private readonly click: ClickSynth;
     private readonly lookaheadSeconds: number;
     private readonly pollIntervalMs: number;
+    private readonly clickFilter?: (event: ClickEvent) => boolean;
     private readonly setIntervalFn: NonNullable<LookaheadSchedulerOptions["setIntervalFn"]>;
     private readonly clearIntervalFn: NonNullable<LookaheadSchedulerOptions["clearIntervalFn"]>;
     private readonly onCursor?: (cursor: PlaybackCursor) => void;
@@ -61,6 +64,7 @@ export class LookaheadScheduler {
         this.click = options.clickSynth ?? new ClickSynth(options.context);
         this.lookaheadSeconds = options.lookaheadSeconds ?? LookaheadScheduler.LOOKAHEAD_SECONDS;
         this.pollIntervalMs = options.pollIntervalMs ?? LookaheadScheduler.POLL_INTERVAL_MS;
+        this.clickFilter = options.clickFilter;
         this.setIntervalFn = options.setIntervalFn ?? ((callback, ms) => globalThis.setInterval(callback, ms));
         this.clearIntervalFn = options.clearIntervalFn ?? ((handle) => globalThis.clearInterval(handle));
         this.onCursor = options.onCursor;
@@ -74,10 +78,23 @@ export class LookaheadScheduler {
         return this.engine.state;
     }
 
-    start(): void {
+    /**
+     * Start playback. `fromBar` (optional) jumps straight to a bar inside the
+     * loop at beat 0 and skips the count-in — used by pause/resume and chart
+     * click seeks. `bpmOverride` restores a mid-run Speed Trainer tempo after
+     * a resume without discarding accumulated steps.
+     */
+    start(fromBar?: number, bpmOverride?: number): void {
         this.stopTimer();
         this.history = [];
-        const state = this.engine.start();
+        let state = this.engine.start();
+        if (fromBar !== undefined && fromBar > this.engine.config.loopStartBar) {
+            state = this.engine.seekToBar(fromBar);
+        }
+        if (bpmOverride !== undefined) {
+            this.engine.setBpm(bpmOverride);
+            state = this.engine.state;
+        }
         this.nextBeatTime = this.context.currentTime;
         this.lastScheduledState = state;
         void this.context.resume?.();
@@ -179,6 +196,7 @@ export class LookaheadScheduler {
 
         for (const event of this.timeline.clickEvents) {
             if (event.beat < rangeStart || event.beat >= rangeEnd) continue;
+            if (this.clickFilter && !this.clickFilter(event)) continue;
             this.click.schedule(event, when + (event.beat - rangeStart) * beatSeconds);
         }
 

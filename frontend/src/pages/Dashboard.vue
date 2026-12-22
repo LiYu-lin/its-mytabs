@@ -62,6 +62,11 @@ export default defineComponent({
                         New Tab
                     </router-link>
 
+                    <router-link to="/rhythm-lab">
+                        <font-awesome-icon :icon='["fas", "drum"]' />
+                        Rhythm Lab
+                    </router-link>
+
                     <router-link to="/settings">
                         <font-awesome-icon :icon='["fas", "gear"]' />
                         Settings
