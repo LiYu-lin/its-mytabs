@@ -1,6 +1,7 @@
 import { io } from "socket.io-client";
 import { midiProgramCodeList } from "../../backend/common.ts";
 import { notify } from "@kyvg/vue3-notification";
+import { baseURL } from "./baseURL.ts";
 import { SettingSchema } from "./zod.ts";
 
 export function connectSocketIO() {
@@ -14,21 +15,7 @@ export function connectSocketIO() {
     return socket;
 }
 
-/**
- * Get the base URL
- * Mainly used for dev, because the backend and the frontend are in different ports.
- * @returns Base URL
- */
-export function getBaseURL(): string {
-    const env = process.env.NODE_ENV;
-    if (env === "development") {
-        return location.protocol + "//" + location.hostname + ":47777";
-    } else {
-        return "";
-    }
-}
-
-export const baseURL = getBaseURL();
+export { baseURL, getBaseURL } from "./baseURL.ts";
 
 export function getInstrumentName(midiProgram: number) {
     return midiProgramCodeList[midiProgram] || "Unknown";

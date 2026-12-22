@@ -38,6 +38,7 @@ import "@std/dotenv/load";
 import { socketIO } from "./socket.ts";
 import * as cheerio from "cheerio";
 import { getSeparateJob, isModelInstalled, isOrtInstalled, isSeparateBusy, startMute, startSeparate } from "./separate.ts";
+import { createCoachApp } from "./fetcher/coachRoutes.ts";
 
 let httpServer: ServerType;
 
@@ -80,6 +81,11 @@ export async function main() {
     }
 
     const app = new Hono();
+
+    // Coach sub-app (M4): /api/coach/* — SongIR library, parse, online fetch.
+    // Mounted before every other route; additive and isolated from the
+    // existing tab/database flows.
+    app.route("/api/coach", createCoachApp());
 
     httpServer = serve({
         fetch: app.fetch,

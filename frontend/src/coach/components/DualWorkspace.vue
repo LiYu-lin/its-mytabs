@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onUnmounted, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import type { SongIR } from "@music-core/ir/types.ts";
 import { type AlphaTabApiLike, AlphaTabCoachBridge } from "../audio/AlphaTabCoachBridge.ts";
 import { getSharedCoachPlayer } from "../player/CoachPlayer.ts";
 import { useCoachStore } from "../stores/useCoachStore.ts";
+import ImportFetchModal from "./ImportFetchModal.vue";
 import FunctionalChart from "./FunctionalChart.vue";
 import PracticeControlDock from "./PracticeControlDock.vue";
 import RhythmStepGrid from "./RhythmStepGrid.vue";
@@ -55,8 +56,9 @@ const showRhythmPanels = computed(() => isCoachAudio.value);
 let nativeBridge: AlphaTabCoachBridge | null = null;
 /** Config snapshot of the currently built bridge; guards against rebuild loops. */
 let nativeBridgeKey = "";
-let texTimer: number | null = null;
+let texTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSyncedBar: number | null = null;
+const showImportModal = ref(false);
 
 function nativePracticeKey(): string {
     const ab = store.state.abLoop;
@@ -177,6 +179,16 @@ async function onDemoSelect(demoId: string): Promise<void> {
     renderTexNow();
 }
 
+/** ImportFetchModal hands us a parsed SongIR (imported/fetched/saved). */
+function onLoadImportedSong(song: SongIR): void {
+    showImportModal.value = false;
+    detachNativeBridge();
+    props.tabApi?.pause();
+    store.loadSong(song, "songir");
+    store.setViewMode("split");
+    renderTexNow();
+}
+
 async function onBackToNative(): Promise<void> {
     store.clearSong();
     if (props.reloadNative) {
@@ -273,6 +285,10 @@ player.attach();
                 </details>
             </div>
 
+            <button class="dw-import-btn" title="导入 .cho/.txt/.song.json、粘贴谱面、抓取网页或联网搜索" @click="showImportModal = true">
+                导入 / 抓谱
+            </button>
+
             <div v-if="isCoachAudio" class="dw-active">
                 <span class="dw-song-name">{{ store.state.song?.meta.title }}</span>
                 <button class="btn btn-outline-secondary btn-sm" @click="onBackToNative">返回原谱</button>
@@ -289,6 +305,8 @@ player.attach();
 
             <PracticeControlDock v-else-if="source === 'native'" mode="native" :native-controls="props.nativeControls" />
         </div>
+
+        <ImportFetchModal v-if="showImportModal" @close="showImportModal = false" @load="onLoadImportedSong" />
     </div>
 </template>
 
@@ -375,6 +393,20 @@ player.attach();
             font-size: 0.84rem;
             color: #ffd66b;
             font-weight: 600;
+        }
+    }
+
+    .dw-import-btn {
+        border: 1px solid #4a4a52;
+        border-radius: 8px;
+        padding: 4px 12px;
+        font-size: 0.8rem;
+        color: #ffd66b;
+        background: transparent;
+        cursor: pointer;
+
+        &:hover {
+            border-color: #6f6f78;
         }
     }
 

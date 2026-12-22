@@ -13,5 +13,6 @@
         "allowImportingTsExtensions": true,
         "resolveJsonModule": true,
         "allowSyntheticDefaultImports": true
-    }
+    },
+    "include": ["src"]
 }

@@ -48,6 +48,9 @@ cd music-core && npm run typecheck # tsc --noEmit
 
 # Frontend coach audio unit tests (added in M2, mocked AudioContext / alphaTab)
 cd frontend && npm test           # vitest run (frontend/vitest.config.ts)
+
+# Frontend SFC typecheck (added in M4; vue-tsc lives in frontend/package.json devDependencies)
+cd frontend && npm run typecheck  # vue-tsc --noEmit
 ```
 
 Note: `backend-dev` / `dev` use POSIX `NODE_ENV=development` inline syntax; on Windows set `$env:NODE_ENV="development"` before invoking.
@@ -59,6 +62,12 @@ its-mytabs/
 ├── deno.jsonc                 # Root config: tasks, imports map (Hono, std, zod, cheerio, ...)
 ├── backend/
 │   ├── main.ts                # Hono app + @hono/node-server, all /api/* routes, static serving
+│   ├── fetcher/               # M4: coach fetcher backend
+│   │   ├── coachRoutes.ts     # /api/coach/* Hono sub-app ({ ok, data|error } contract)
+│   │   ├── adapters/          # SourceAdapter interface + GenericUrlAdapter + PublicSourceAdapter
+│   │   ├── cache/FetchDiskCache.ts   # SHA-256 URL-keyed disk cache with TTL
+│   │   ├── storage/SongIRStore.ts    # DATA_DIR/coach/songs/*.song.json CRUD (traversal-safe)
+│   │   └── test/              # Deno tests + offline fixtures (zero live network)
 │   ├── auth.ts                # better-auth session helpers
 │   ├── common.ts              # supported format/audio lists, MIDI program name table
 │   ├── converter.ts           # tab conversion helpers
@@ -86,7 +95,8 @@ its-mytabs/
 │       ├── count-in.ts        # custom count-in for external audio players (@foleyjs/core)
 │       ├── selection.ts       # alphaTab selection handles/cursor logic
 │       ├── coach/             # M2: Web Audio coach engine (music-core via @music-core alias)
-│       │   └── audio/         # KarplusStrongSynth, ClickSynth, LookaheadScheduler, AlphaTabCoachBridge (+ tests)
+│       │   ├── audio/         # KarplusStrongSynth, ClickSynth, LookaheadScheduler, AlphaTabCoachBridge (+ tests)
+│       │   ├── api/           # M4: typed /api/coach/* client (coachClient.ts + vitest tests)
 │       ├── util.ts            # bar key signatures etc. (imports @coderline/alphatab)
 │       ├── auth-client.ts, i18n.ts, icon.ts, zod.ts, styles/
 │       └── vite-env.d.ts      # window.api typing
@@ -125,7 +135,7 @@ its-mytabs/
 
 - **`music-core/`** at repo root: pure TS, zero DOM. Own `package.json` + `tsconfig.json` (strict) + Vitest tests (`music-core/test/*.test.ts`). Standalone npm-run; no changes to root `deno.jsonc` imports needed for M1.
 - **Frontend (M2/M3)**: `frontend/src/coach/{audio,stores,components}`; route additions in `frontend/src/router.ts`; mount in `Tab.vue` via a dual-view wrapper without touching existing `.gp` flow.
-- **Backend (M4)**: `backend/fetcher/` and `/api/coach/*` sub-app in `backend/main.ts`; `SongIR` sidecars under `DATA_DIR/coach/`.
+- **Backend (M4)**: `backend/fetcher/` and `/api/coach/*` sub-app in `backend/main.ts`; `SongIR` sidecars under `DATA_DIR/coach/songs`, fetch cache under `DATA_DIR/coach/cache`. music-core is consumed directly from `backend/` via relative TS imports; the bare `chordsheetjs` specifier is mapped in the root `deno.jsonc` imports (`npm:chordsheetjs@^18.0.0`), so `deno task check/test` type-check and run the shared music-core sources under Deno 2 while `music-core npm test` keeps running on Node/Vitest.
 - **Existing features must stay untouched**: no edits to `Tab.vue` core playback, backend tab routes, or storage formats in M0/M1.
 
 ## 7. Baseline Verification (M0)
