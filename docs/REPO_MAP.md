@@ -45,6 +45,9 @@ deno check backend/main.ts frontend/src/main.ts
 # music-core (added in M0)
 cd music-core && npm test         # vitest run
 cd music-core && npm run typecheck # tsc --noEmit
+
+# Frontend coach audio unit tests (added in M2, mocked AudioContext / alphaTab)
+cd frontend && npm test           # vitest run (frontend/vitest.config.ts)
 ```
 
 Note: `backend-dev` / `dev` use POSIX `NODE_ENV=development` inline syntax; on Windows set `$env:NODE_ENV="development"` before invoking.
@@ -82,6 +85,8 @@ its-mytabs/
 │       ├── app.ts             # baseURL, socket.io client, fetch helpers, preferred instrument
 │       ├── count-in.ts        # custom count-in for external audio players (@foleyjs/core)
 │       ├── selection.ts       # alphaTab selection handles/cursor logic
+│       ├── coach/             # M2: Web Audio coach engine (music-core via @music-core alias)
+│       │   └── audio/         # KarplusStrongSynth, ClickSynth, LookaheadScheduler, AlphaTabCoachBridge (+ tests)
 │       ├── util.ts            # bar key signatures etc. (imports @coderline/alphatab)
 │       ├── auth-client.ts, i18n.ts, icon.ts, zod.ts, styles/
 │       └── vite-env.d.ts      # window.api typing

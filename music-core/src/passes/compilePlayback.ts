@@ -45,6 +45,7 @@ export interface TimelineBar {
     beats: number;
     timeSignature: TimeSignature;
     patternId: string;
+    subdivisionPerBeat: 2 | 3 | 4;
 }
 
 export interface PlaybackTimeline {
@@ -144,6 +145,7 @@ export function compilePlayback(song: SongIR, options: CompilePlaybackOptions = 
                 beats: barBeatsValue,
                 timeSignature: ts,
                 patternId: pattern.id,
+                subdivisionPerBeat: pattern.subdivisionPerBeat,
             });
 
             // Clicks: every beat, plus subdivision ticks inside each beat.

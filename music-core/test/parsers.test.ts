@@ -275,6 +275,26 @@ describe("fromAlphaTabScore", () => {
         expect(song.sections[0].bars[0].chords.map((c) => c.raw)).toEqual(["C", "G"]);
     });
 
+    it("honors explicit beatOffset quarter positions from the alphaTab bridge", () => {
+        const song = fromAlphaTabScore({
+            title: "Syncopated GP",
+            timeSignature: { numerator: 4, denominator: 4 },
+            bars: [
+                {
+                    beats: [
+                        { chord: { name: "Em" }, beatOffset: 0 },
+                        { chord: { name: "C" }, beatOffset: 1.5 },
+                        { chord: { name: "G" }, beatOffset: 2.5 },
+                    ],
+                },
+            ],
+        });
+        const bar = song.sections[0].bars[0];
+        expect(bar.chords.map((c) => c.beatOffset)).toEqual([0, 1.5, 2.5]);
+        // Duration falls back to the uniform beat spacing when unset.
+        expect(bar.chords[1].durationBeats).toBeCloseTo(4 / 3, 6);
+    });
+
     it("defaults tuning, tempo and key safely", () => {
         const song = fromAlphaTabScore({}, { tempo: 88 });
         expect(song.meta.tuning).toEqual([40, 45, 50, 55, 59, 64]);

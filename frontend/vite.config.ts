@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { alphaTab } from "@coderline/alphatab-vite";
 import viteCompression from "vite-plugin-compression";
@@ -23,6 +24,11 @@ export default defineConfig({
     build: {
         outDir: "../dist",
         emptyOutDir: true,
+    },
+    resolve: {
+        alias: {
+            "@music-core": fileURLToPath(new URL("../music-core/src", import.meta.url)),
+        },
     },
     plugins: [
         vue(),

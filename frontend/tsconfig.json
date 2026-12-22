@@ -1,7 +1,12 @@
 {
     "compilerOptions": {
         "module": "esnext",
-        "moduleResolution": "nodenext",
+        "moduleResolution": "bundler",
+        "baseUrl": "..",
+        "paths": {
+            "@music-core": ["music-core/src/index.ts"],
+            "@music-core/*": ["music-core/src/*"]
+        },
         "allowImportingTsExtensions": true,
         "resolveJsonModule": true,
         "allowSyntheticDefaultImports": true

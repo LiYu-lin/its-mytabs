@@ -1,5 +1,5 @@
 import type { BarIR, ChordToken, NoteName, SectionIR, SongIR, TimeSignature } from "../ir/types.ts";
-import { STANDARD_TUNING, pitchClassToSharpNote } from "../music/notes.ts";
+import { pitchClassToSharpNote, STANDARD_TUNING } from "../music/notes.ts";
 import { parseChord } from "../music/chords.ts";
 import { clampCapo, slugify } from "./common.ts";
 
@@ -17,6 +17,8 @@ export interface AlphaTabBeatDTO {
     /** Always-on-top / optional text flag if provided by the caller. */
     isRest?: boolean;
     duration?: number;
+    /** Optional quarter-note beat offset within the bar, supplied by native-score bridges. */
+    beatOffset?: number;
 }
 
 export interface AlphaTabBarDTO {
@@ -169,9 +171,7 @@ export function fromAlphaTabScore(score: AlphaTabScoreDTO, options: FromAlphaTab
         const masterBar = score.masterBars?.[i];
         const explicitTs = toTimeSignature(
             barDto.timeSignature ??
-                (masterBar?.timeSignatureNumerator
-                    ? { numerator: masterBar.timeSignatureNumerator, denominator: masterBar.timeSignatureDenominator ?? 4 }
-                    : undefined),
+                (masterBar?.timeSignatureNumerator ? { numerator: masterBar.timeSignatureNumerator, denominator: masterBar.timeSignatureDenominator ?? 4 } : undefined),
             defaultTs,
         );
         const hasExplicitTs = Boolean(barDto.timeSignature || masterBar?.timeSignatureNumerator);
@@ -192,7 +192,8 @@ export function fromAlphaTabScore(score: AlphaTabScoreDTO, options: FromAlphaTab
             beats.forEach((beat, beatIndex) => {
                 const name = chordNameFromBeat(beat);
                 if (name) {
-                    const token = toChordToken(name, beatIndex * beatDuration, beatDuration);
+                    const offset = Number.isFinite(beat.beatOffset) ? beat.beatOffset! : beatIndex * beatDuration;
+                    const token = toChordToken(name, offset, beat.duration ?? beatDuration);
                     if (token) {
                         chords.push(token);
                     }
@@ -240,9 +241,7 @@ export function fromAlphaTabScore(score: AlphaTabScoreDTO, options: FromAlphaTab
             bpm: tempo,
             timeSignature: defaultTs,
             tuning,
-            ...(options.nativeTabId
-                ? { source: { adapter: "alphatab", nativeTabId: options.nativeTabId } }
-                : { source: { adapter: "alphatab" } }),
+            ...(options.nativeTabId ? { source: { adapter: "alphatab", nativeTabId: options.nativeTabId } } : { source: { adapter: "alphatab" } }),
         },
         defaultPatternId: options.defaultPatternId ?? "folk-pop-syncopation",
         sections,
