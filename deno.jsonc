@@ -44,7 +44,8 @@
     "exclude": [
         "frontend",
         "extra",
-        "private"
+        "private",
+        "music-core"
     ],
 
     // Run `deno fmt` to format your code
@@ -52,7 +53,12 @@
         "indentWidth": 4,
         "semiColons": true,
         "singleQuote": false,
-        "lineWidth": 200
+        "lineWidth": 200,
+        "exclude": [
+            "AGENTS.md",
+            "docs/",
+            "SPEC.md"
+        ]
     },
 
     // Lint

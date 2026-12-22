@@ -8,3 +8,7 @@ node_modules
 .env
 test-results/
 playwright-report/
+
+# music-core
+music-core/node_modules/
+music-core/package-lock.json
