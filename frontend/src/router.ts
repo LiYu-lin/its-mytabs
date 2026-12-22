@@ -9,6 +9,7 @@ import TabConfig from "./pages/TabConfig.vue";
 import Settings from "./pages/Settings.vue";
 import TabNew from "./pages/TabNew.vue";
 import RhythmLab from "./coach/components/RhythmLabPage.vue";
+import CoachPage from "./coach/components/CoachPage.vue";
 
 const Tab = () => import("./pages/Tab.vue");
 
@@ -60,6 +61,12 @@ const routes: RouteRecordRaw[] = [
                         component: RhythmLab,
                         meta: { hideFooter: true },
                     },
+                    {
+                        name: "coach",
+                        path: "/coach",
+                        component: CoachPage,
+                        meta: { hideFooter: true },
+                    },
                 ],
             },
             {
@@ -90,8 +97,9 @@ router.beforeEach((to, from, next) => {
         const isSettingsPage = to.path === "/settings";
         const isRegisterPage = to.path === "/register";
         const isRhythmLabPage = to.path === "/rhythm-lab";
+        const isCoachPage = to.path === "/coach";
 
-        if (!isTabPage && !isSettingsPage && !isRegisterPage && !isRhythmLabPage) {
+        if (!isTabPage && !isSettingsPage && !isRegisterPage && !isRhythmLabPage && !isCoachPage) {
             // Redirect to demo tab
             next("/tab/1?audio=youtube-VuKSlOT__9s&track=2");
         } else {

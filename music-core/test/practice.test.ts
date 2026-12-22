@@ -270,6 +270,41 @@ describe("PracticeEngine", () => {
         expect(engine.state.currentBpm).toBe(84);
     });
 
+    it("single-bar loop + Speed Trainer at target + Mute-Drop stays consistent", () => {
+        const engine = new PracticeEngine({
+            bpm: 70,
+            timeSignature: FOUR_FOUR,
+            totalBars: 4,
+            loopStartBar: 1,
+            loopEndBar: 1,
+            countInBars: 0,
+            speedTrainer: { enabled: true, startBpm: 70, targetBpm: 78, stepBpm: 4, loopsPerStep: 1 },
+            muteDrop: { enabled: true, playBars: 1, muteBars: 2 },
+        });
+        let s = engine.start();
+        expect(s.barIndex).toBe(1);
+        expect(s.currentBpm).toBe(70);
+        // A single-bar loop always restarts the mute cycle, so the gap never
+        // triggers (barLoopIndex 0 is always inside the play window).
+        const bpms: number[] = [];
+        for (let loop = 0; loop < 6; loop++) {
+            for (let beat = 0; beat < 4; beat++) s = engine.advanceBeat();
+            bpms.push(s.currentBpm);
+            expect(s.barIndex).toBe(1);
+            expect(s.beatInBar).toBe(0);
+            expect(s.loopCount).toBe(loop + 1);
+            expect(s.isGapMuted).toBe(false);
+            expect(s.guitarActive).toBe(true);
+            expect(s.metronomeActive).toBe(true);
+        }
+        // Speed Trainer stepped every loop and clamped exactly at targetBpm.
+        expect(bpms).toEqual([74, 78, 78, 78, 78, 78]);
+        // Seeks and stop/reset remain well-defined at the clamp ceiling.
+        expect(engine.seekToBar(1).currentBpm).toBe(78);
+        engine.setLoop(1, 1);
+        expect(engine.start().currentBpm).toBe(70);
+    });
+
     it("clamps loop bounds and handles stop/reset/setLoop", () => {
         const engine = new PracticeEngine({
             bpm: 100,

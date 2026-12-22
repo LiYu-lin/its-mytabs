@@ -210,3 +210,50 @@ deno task release 1.8.0 --publish
 ```
 
 Local runs need `docker login` for Docker Hub and ghcr.io, plus an authenticated `gh` CLI.
+
+## Guitar Coach 扩展功能说明与启动方式
+
+在原 its-mytabs(上传 .gp/.gpx/.musicxml → 播放练习)之外,本 fork 额外内置了一套 **Guitar Coach**(中文弹唱谱功能谱 + 六线谱双视图带弹练习),核心逻辑全部在纯 TypeScript 模块 `music-core`
+中,原曲库/播放流程不受影响。
+
+### 功能一览
+
+- **Guitar Coach 谱房(独立入口)**:顶部导航栏「Guitar Coach」或直接访问 `/coach`,无需预先上传任何 .gp 文件。
+  - 内置 3 首 Demo(民谣扫弦 / 忧郁琶音 / 三拍子琶音),一键加载即弹。
+  - 「导入 / 抓谱」:拖入 `.cho/.chordpro/.txt/.song.json`、粘贴文本谱、按 URL 抓取(10s 超时 + 10 分钟磁盘缓存)、联网搜索公开谱源、本地谱库管理(保存/加载/删除)。
+  - 中文弹唱文本谱解析:支持 `原调: 1=A`、`选调: 1=G`、`变调夹夹2品`(含"第2品/第２品"写法)、`[前奏][主歌][副歌][间奏][导歌]` 段落标记、全角空格对齐与中英文混排。
+- **双视图工作台**:功能谱(NNS/罗马数字/和弦名 + 歌词 + 下一和弦预告灯 + 保留指图)与 alphaTex 编译的六线谱并排/单独切换。
+- **带弹练习工具**:节拍器(正拍/细分)、预备拍(0/1/2 小节)、A-B 循环、阶梯提速 Speed Trainer(到目标 BPM 自动封顶)、留白抽考 Mute-Drop(静音小节仅保留节拍器)、双轨音量混音。音频为 Web Audio 双时钟
+  lookahead 调度,GUI 光标走 RAF。
+- **节奏实验室(Rhythm Lab)**:不依赖任何歌曲,点击步进格子编辑节奏型并即时试听(顶部导航「Rhythm Lab」)。
+- **原生 .gp 页面集成**:打开任一 .gp 曲目后,页面内同样嵌入 Coach 工作台,可为原谱叠加 A-B 循环/提速/抽考,并提供内置 Demo/导入谱切换(「返回原谱」随时回到原生播放)。
+
+### 启动方式
+
+```bash
+# 常规安装与启动(与原项目一致)
+deno install
+deno task install-deps
+deno task start        # 生产模式,端口 47777
+
+# 开发模式
+deno task dev
+```
+
+启动后访问 `http://<host>:47777/`,点击顶部导航「Guitar Coach」进入谱房,或直接打开 `/coach`、`/rhythm-lab`。
+
+### 相关验证命令
+
+```bash
+cd music-core && npm test && npm run typecheck   # 理论核心(解析/编译/练习引擎)
+cd frontend  && npm test && npm run typecheck    # 音频引擎与生命周期单测
+deno task check      # fmt + lint + typecheck(后端)
+deno task test       # 后端 Deno 测试(含 /api/coach/* 合约测试)
+deno task build-frontend
+```
+
+### 已知限制
+
+- 联网抓谱仅支持公开纯文本/ChordPro/和弦谱页面;不抓取图片谱,不绕过任何反爬/验证码。
+- 速度滑杆与 Speed Trainer 原生模式作用于 alphaTab playbackSpeed,Demo/导入谱模式作用于 Web Audio 引擎,两者不会同时发声。
+- Coach 音频为内置合成音色(Karplus-Strong 扫弦 + 节拍器),不替代 .gp 原谱的 MIDI 音源。

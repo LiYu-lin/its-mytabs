@@ -366,6 +366,8 @@ onUnmounted(() => {
     }
 
     .dock-popover {
+        position: relative;
+
         summary {
             cursor: pointer;
             font-size: 0.78rem;
@@ -438,6 +440,26 @@ onUnmounted(() => {
             input[type="range"] {
                 width: 90px;
             }
+        }
+    }
+}
+
+// Narrow laptops / split windows: keep every control reachable without
+// horizontal scrolling and let the two mixer stems span the row.
+@media (max-width: 991.98px) {
+    .practice-dock {
+        gap: 8px;
+
+        .bpm-slider {
+            width: 110px;
+        }
+
+        .dock-btn {
+            min-width: 74px;
+        }
+
+        .mixer {
+            width: 100%;
         }
     }
 }

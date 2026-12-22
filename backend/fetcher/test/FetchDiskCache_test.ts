@@ -6,7 +6,7 @@
 import { assertEquals } from "jsr:@std/assert@^1.0.17";
 import * as fs from "@std/fs";
 import * as path from "@std/path";
-import { FetchDiskCache } from "../cache/FetchDiskCache.ts";
+import { CACHE_FILE_SUFFIX, FetchDiskCache } from "../cache/FetchDiskCache.ts";
 
 Deno.test("FetchDiskCache keys are deterministic SHA-256 hex digests", async () => {
     const key1 = await FetchDiskCache.keyFor("https://example.com/song.cho");
@@ -39,10 +39,16 @@ Deno.test("FetchDiskCache expires entries after the TTL", async () => {
     const dir = await Deno.makeTempDir();
     try {
         const cache = new FetchDiskCache(dir);
-        await cache.set("https://example.com/short", { status: 200, contentType: "text/plain", body: "sheet" }, 10);
+        await cache.set("https://example.com/short", { status: 200, contentType: "text/plain", body: "sheet" }, 60_000);
         const fresh = await cache.get("https://example.com/short");
         assertEquals(fresh?.body, "sheet");
-        await new Promise((r) => setTimeout(r, 30));
+        // Force expiry deterministically (a real 10ms TTL can elapse during
+        // slow disk I/O between set() and get(), so we rewrite the timestamp).
+        const key = await FetchDiskCache.keyFor("https://example.com/short");
+        const file = path.join(dir, `${key}${CACHE_FILE_SUFFIX}`);
+        const entry = JSON.parse(await Deno.readTextFile(file));
+        entry.expiresAt = new Date(Date.now() - 1000).toISOString();
+        await Deno.writeTextFile(file, JSON.stringify(entry));
         assertEquals(await cache.get("https://example.com/short"), null, "expired entry is a miss");
         // The expired file was removed from disk.
         const remaining = [];

@@ -1,6 +1,6 @@
-# REPO_MAP — `its-mytabs` Fork Audit (M0)
+# REPO_MAP — `its-mytabs` Guitar Coach Fork (Final State, M0–M4)
 
-Audited against fork `LiYu-lin/its-mytabs` (upstream `louislam/its-mytabs` v1.8.0, commit `92611c8`).
+Base audit was made in M0 against fork `LiYu-lin/its-mytabs` (upstream `louislam/its-mytabs` v1.8.0, commit `92611c8`); this document reflects the final post-M4 state including the final-audit pass.
 
 ## 1. Runtime & Toolchain
 
@@ -38,7 +38,7 @@ deno task backend-dev             # may need $env:NODE_ENV="development"
 deno task frontend-dev
 
 # Tests & checks
-deno task test                    # deno test --allow-all  (43 tests at baseline)
+deno task test                    # deno test --allow-all  (43 tests at baseline; 79 at final state)
 deno task check                   # fmt --check + lint + check + frontend fmt --check
 deno check backend/main.ts frontend/src/main.ts
 
@@ -46,8 +46,8 @@ deno check backend/main.ts frontend/src/main.ts
 cd music-core && npm test         # vitest run
 cd music-core && npm run typecheck # tsc --noEmit
 
-# Frontend coach audio unit tests (added in M2, mocked AudioContext / alphaTab)
-cd frontend && npm test           # vitest run (frontend/vitest.config.ts)
+# Frontend coach audio/lifecycle unit tests (added in M2, mocked AudioContext / alphaTab)
+cd frontend && npm test           # vitest run (frontend/vitest.config.ts; 33 tests at final state)
 
 # Frontend SFC typecheck (added in M4; vue-tsc lives in frontend/package.json devDependencies)
 cd frontend && npm run typecheck  # vue-tsc --noEmit
@@ -86,7 +86,7 @@ its-mytabs/
 │   ├── public/font, soundfont # Bravura font + sonivox soundfont served as static assets
 │   └── src/
 │       ├── main.ts            # createApp(App), router, i18n, bootstrap, FontAwesomeIcon
-│       ├── router.ts          # /, /tab/:id, /new-tab, /settings, /login, /register
+│       ├── router.ts          # /, /tab/:id, /new-tab, /settings, /login, /register, /rhythm-lab, /coach (demo-mode guard updated)
 │       ├── App.vue            # <router-view />
 │       ├── layouts/Layout.vue # router-view + footer + notifications
 │       ├── pages/             # Home, Dashboard, Tab (2216 lines, the player), TabConfig, TabNew, Settings, Login, Register
@@ -94,8 +94,13 @@ its-mytabs/
 │       ├── app.ts             # baseURL, socket.io client, fetch helpers, preferred instrument
 │       ├── count-in.ts        # custom count-in for external audio players (@foleyjs/core)
 │       ├── selection.ts       # alphaTab selection handles/cursor logic
-│       ├── coach/             # M2: Web Audio coach engine (music-core via @music-core alias)
-│       │   ├── audio/         # KarplusStrongSynth, ClickSynth, LookaheadScheduler, AlphaTabCoachBridge (+ tests)
+│       ├── coach/             # M1–M4: Guitar Coach (music-core via @music-core alias)
+│       │   ├── audio/         # KarplusStrongSynth, ClickSynth, LookaheadScheduler, AlphaTabCoachBridge, mockAudioContext (+ tests)
+│       │   ├── player/        # CoachPlayer (AudioContext lifecycle + scheduler rebuilds, + lifecycle tests)
+│       │   ├── stores/        # useCoachStore (Vue reactive singleton: song, practice controls, derived SongIR compilations)
+│       │   ├── components/    # DualWorkspace (embedded + standalone), CoachPage (/coach), FunctionalChart, RhythmStepGrid,
+│       │   │                  #   PracticeControlDock, ChordDiagramSvg, ImportFetchModal, RhythmLabPage
+│       │   ├── tabApiTypes.ts # Structural alphaTab API typing shared by embedded/standalone workspaces
 │       │   ├── api/           # M4: typed /api/coach/* client (coachClient.ts + vitest tests)
 │       ├── util.ts            # bar key signatures etc. (imports @coderline/alphatab)
 │       ├── auth-client.ts, i18n.ts, icon.ts, zod.ts, styles/
@@ -134,7 +139,7 @@ its-mytabs/
 ## 6. Chosen Integration Points (M1–M4)
 
 - **`music-core/`** at repo root: pure TS, zero DOM. Own `package.json` + `tsconfig.json` (strict) + Vitest tests (`music-core/test/*.test.ts`). Standalone npm-run; no changes to root `deno.jsonc` imports needed for M1.
-- **Frontend (M2/M3)**: `frontend/src/coach/{audio,stores,components}`; route additions in `frontend/src/router.ts`; mount in `Tab.vue` via a dual-view wrapper without touching existing `.gp` flow.
+- **Frontend (M2/M3)**: `frontend/src/coach/{audio,player,stores,components}`; route additions in `frontend/src/router.ts` (`/rhythm-lab`, `/coach`, both allowed in demo mode); embedded in `Tab.vue` via a dual-view wrapper without touching existing `.gp` flow, plus the standalone `CoachPage.vue` (own alphaTab container, no upload required) linked from the Dashboard navbar as "Guitar Coach".
 - **Backend (M4)**: `backend/fetcher/` and `/api/coach/*` sub-app in `backend/main.ts`; `SongIR` sidecars under `DATA_DIR/coach/songs`, fetch cache under `DATA_DIR/coach/cache`. music-core is consumed directly from `backend/` via relative TS imports; the bare `chordsheetjs` specifier is mapped in the root `deno.jsonc` imports (`npm:chordsheetjs@^18.0.0`), so `deno task check/test` type-check and run the shared music-core sources under Deno 2 while `music-core npm test` keeps running on Node/Vitest.
 - **Existing features must stay untouched**: no edits to `Tab.vue` core playback, backend tab routes, or storage formats in M0/M1.
 
@@ -143,3 +148,10 @@ its-mytabs/
 - `deno task test`: **43 passed, 0 failed**.
 - `deno task build-frontend` (`cd frontend && deno run build`): **✓ built** (Vite 7.3.8), output to `../dist`.
 - `deno task check`: backend typecheck/lint pass; `deno fmt --check` fails only on CRLF line endings in a fresh Windows checkout unless the repo is checked out with LF (`git config core.autocrlf false`).
+
+## 8. Final Verification (post-M4 audit)
+
+- `music-core`: `npm test` **111 passed** (+2 中文弹唱谱 cases, +1 single-bar loop × Speed Trainer × Mute-Drop combo case), `npm run typecheck` clean.
+- `frontend`: `npm test` **33 passed** (adds `CoachPlayer` lifecycle tests: lazy AudioContext creation/auto-resume, rapid play/stop/switch without double-scheduling or timer leaks, dispose), `vue-tsc --noEmit` clean.
+- `deno task check` / `deno task test` / `deno task build-frontend`: green (the flaky `FetchDiskCache` TTL test was made deterministic by rewriting `expiresAt` instead of sleeping over a 10 ms TTL).
+- Entry audit: `/coach` (standalone谱房: Demo / 谱库 / 导入抓谱 / 双视图带弹), `/rhythm-lab`, embedded workspace in `Tab.vue`; demo-mode route guard allows `/coach`; navbar "Guitar Coach" link visible without login.

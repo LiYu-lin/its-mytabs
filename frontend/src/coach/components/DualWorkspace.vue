@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
 import type { SongIR } from "@music-core/ir/types.ts";
-import { type AlphaTabApiLike, AlphaTabCoachBridge } from "../audio/AlphaTabCoachBridge.ts";
+import { AlphaTabCoachBridge } from "../audio/AlphaTabCoachBridge.ts";
+import type { CoachTabApi } from "../tabApiTypes.ts";
 import { getSharedCoachPlayer } from "../player/CoachPlayer.ts";
 import { useCoachStore } from "../stores/useCoachStore.ts";
 import ImportFetchModal from "./ImportFetchModal.vue";
@@ -16,20 +17,6 @@ import RhythmStepGrid from "./RhythmStepGrid.vue";
  * the coach renders its own alphaTex into the same alphaTab container when a
  * demo/SongIR song is active (audio from the Web Audio coach, never both).
  */
-/** alphaTab declares PlaybackRange locally; a plain {startTick,endTick} object is accepted. */
-interface CoachPlaybackRange {
-    startTick: number;
-    endTick: number;
-}
-
-type CoachTabApi = AlphaTabApiLike & {
-    tex(tex: string, tracks?: number[] | "all"): void;
-    pause(): void;
-    stop(): void;
-    tickPosition: number;
-    playbackRange: CoachPlaybackRange | null;
-};
-
 const props = defineProps<{
     /** The live alphaTab API (or undefined before the player page finishes loading). */
     tabApi?: CoachTabApi;
@@ -58,6 +45,7 @@ let nativeBridge: AlphaTabCoachBridge | null = null;
 let nativeBridgeKey = "";
 let texTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSyncedBar: number | null = null;
+let scoreReadyOff: (() => void) | null = null;
 const showImportModal = ref(false);
 
 function nativePracticeKey(): string {
@@ -102,6 +90,11 @@ function buildNativeBridge(api: CoachTabApi): void {
 function detachNativeBridge(): void {
     nativeBridge?.detach();
     nativeBridge = null;
+}
+
+function detachScoreReady(): void {
+    scoreReadyOff?.();
+    scoreReadyOff = null;
 }
 
 // Recreate the bridge when A-B loop / Speed Trainer / Mute-Drop / BPM change.
@@ -216,15 +209,36 @@ function onChartSeek(barIndex: number): void {
 
 // Attach when the alphaTab API appears / changes (demo songs re-render into
 // the new container, otherwise the native bridge takes over).
+/** Standalone CoachPage: wait for the first tex render before native work. */
+function waitForScoreReady(api: CoachTabApi): void {
+    detachScoreReady();
+    if (!api.playerReady) return;
+    const off = api.playerReady.on(() => {
+        detachScoreReady();
+        if (props.tabApi !== api || isCoachAudio.value || !api.score) return;
+        buildNativeBridge(api);
+        applyNativeLoop(api);
+    });
+    scoreReadyOff = off;
+}
+
 watch(
     () => props.tabApi,
     (api) => {
         if (!api) {
+            detachScoreReady();
             detachNativeBridge();
             return;
         }
         if (isCoachAudio.value) {
+            detachScoreReady();
             renderTexNow();
+            return;
+        }
+        if (!api.score) {
+            // No native score loaded yet (standalone CoachPage): stand by
+            // until the first tex render fires playerReady.
+            waitForScoreReady(api);
             return;
         }
         buildNativeBridge(api);
@@ -249,6 +263,7 @@ onUnmounted(() => {
         clearTimeout(texTimer);
         texTimer = null;
     }
+    detachScoreReady();
     store.forceStopAll();
     detachNativeBridge();
     store.clearSong();
@@ -291,8 +306,13 @@ player.attach();
 
             <div v-if="isCoachAudio" class="dw-active">
                 <span class="dw-song-name">{{ store.state.song?.meta.title }}</span>
-                <button class="btn btn-outline-secondary btn-sm" @click="onBackToNative">返回原谱</button>
+                <button v-if="props.reloadNative" class="btn btn-outline-secondary btn-sm" @click="onBackToNative">返回原谱</button>
             </div>
+        </div>
+
+        <div v-if="!store.state.song" class="dw-empty">
+            选择上方「内置 Demo 曲目」或「导入 / 抓谱」加载一首歌，即可开始双视图带弹练习；也可以先去
+            <router-link to="/rhythm-lab">节奏实验室</router-link> 单独练节奏型。
         </div>
 
         <div class="dw-panels">
@@ -414,6 +434,19 @@ player.attach();
         display: flex;
         flex-direction: column;
         gap: 10px;
+    }
+
+    .dw-empty {
+        margin: 4px 0 10px;
+        padding: 14px 16px;
+        border: 1px dashed #4a4a52;
+        border-radius: 10px;
+        color: #9a9aa2;
+        font-size: 0.84rem;
+
+        a {
+            color: #a9c4e0;
+        }
     }
 }
 </style>

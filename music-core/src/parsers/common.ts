@@ -53,7 +53,10 @@ export function displayWidth(text: string): number {
 }
 
 export function parseKeyString(value: string): { root: NoteName; mode: KeyMode } | null {
-    const trimmed = value.trim().replace("♯", "#").replace("♭", "b");
+    // Chinese sheets often use numbered notation for the key ("原调: 1=A",
+    // "选调：1 = bB"), so the "1=" prefix is stripped before matching.
+    let trimmed = value.trim().replace("♯", "#").replace("♭", "b");
+    trimmed = trimmed.replace(/^1\s*[=＝]\s*/, "");
     const match = trimmed.match(/^([A-G][#b]?)\s*(m|min|minor|小调|major|大调)?/i);
     if (!match) {
         return null;
@@ -219,4 +222,9 @@ export function slugify(text: string): string {
         .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "-")
         .replace(/^-+|-+$/g, "");
     return slug || "song";
+}
+
+/** Convert full-width digits (０-９) to ASCII digits (0-9). */
+export function normalizeFullWidthDigits(text: string): string {
+    return text.replace(/[\uFF10-\uFF19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
 }

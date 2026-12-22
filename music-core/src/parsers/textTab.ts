@@ -4,6 +4,7 @@ import { noteToPitchClass, pitchClassToNote, preferFlatsForKey } from "../music/
 import {
     buildSong,
     displayWidth,
+    normalizeFullWidthDigits,
     parseKeyString,
     parseTimeSignature,
     type ChartLine,
@@ -22,7 +23,7 @@ export interface TextTabParseResult {
 }
 
 const CHORD_TOKEN = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\d|[#b]|\/)*$/;
-const SECTION_LINE = /^\[?\s*(intro|verse|chorus|bridge|outro|pre-chorus|prechorus|interlude|solo|主歌|副歌|前奏|间奏|尾奏|桥段)\s*(\d+)?\s*\]?\s*[:：]?$/i;
+const SECTION_LINE = /^\[?\s*(intro|verse|chorus|bridge|outro|pre-chorus|prechorus|interlude|solo|主歌|副歌|前奏|间奏|尾奏|桥段|导歌)\s*(\d+)?\s*\]?\s*[:：]?$/i;
 
 type MetaField = "title" | "artist" | "key" | "capo" | "bpm" | "timeSignature";
 
@@ -46,10 +47,16 @@ const HEADER_KEYS: Record<string, MetaField> = {
     speed: "bpm",
     time: "timeSignature",
     "拍号": "timeSignature",
+    "节拍": "timeSignature",
+    "调式": "key",
+    "速度": "bpm",
 };
 
-const SOUNDING_KEY_ALIASES = new Set(["原调", "originalkey", "original_key", "original key"]);
+const SOUNDING_KEY_ALIASES = new Set(["原调", "调号", "originalkey", "original_key", "original key"]);
 const WRITTEN_KEY_ALIASES = new Set(["选调", "playkey", "play_key", "play key", "playedkey", "key"]);
+
+/** Chinese metadata lines that carry no playable content and must not become bars. */
+const SKIP_META_LINE = /^(节奏型|节奏|风格|难度|类型|伴奏|扫弦|记谱)\s*[:：]/;
 
 function keyStringFrom(value: string): string | null {
     const parsed = parseKeyString(value);
@@ -68,6 +75,14 @@ function isHeaderLine(line: string): boolean {
     }
     const key = match[1].trim();
     return key in HEADER_KEYS || SOUNDING_KEY_ALIASES.has(key.toLowerCase()) || WRITTEN_KEY_ALIASES.has(key.toLowerCase());
+}
+
+/** Extract a capo fret from values like "2", "夹2品", "第２品" (full-width digits). */
+function capoFrom(value: string): number | null {
+    const match = normalizeFullWidthDigits(value).match(/\d+/);
+    if (!match) return null;
+    const capo = Number.parseInt(match[0], 10);
+    return Number.isNaN(capo) ? null : capo;
 }
 
 function isChordLine(line: string): boolean {
@@ -99,6 +114,7 @@ function normalizeSectionName(name: string, suffix?: string): string {
             : lower === "副歌" ? "Chorus"
             : lower === "前奏" ? "Intro"
             : lower === "间奏" ? "Interlude"
+            : lower === "导歌" ? "Pre-Chorus"
             : lower === "尾奏" ? "Outro"
             : lower === "桥段" ? "Bridge"
             : name.charAt(0).toUpperCase() + name.slice(1);
@@ -152,6 +168,17 @@ export function parseTextTab(content: string, options: TextTabParseOptions = {})
             continue;
         }
 
+        if (SKIP_META_LINE.test(trimmed)) {
+            continue;
+        }
+
+        // Colon-less Chinese capo lines such as "变调夹夹2品" / "变调夹在3品".
+        const capoLine = normalizeFullWidthDigits(trimmed).match(/^变调夹[夹在]?\s*(\d+)\s*品?$/);
+        if (capoLine) {
+            meta.capo = Number.parseInt(capoLine[1], 10);
+            continue;
+        }
+
         const headerMatch = trimmed.match(/^([A-Za-z\u4e00-\u9fff_ ]+?)\s*[:：]\s*(.+)$/);
         if (headerMatch) {
             const rawKey = headerMatch[1].trim();
@@ -177,11 +204,11 @@ export function parseTextTab(content: string, options: TextTabParseOptions = {})
                 // Unknown "key: value" text (e.g. a lyric with a colon). Fall through as content.
             } else {
                 if (mapped === "capo") {
-                    const capo = Number.parseInt(value, 10);
-                    if (Number.isNaN(capo)) warnings.push(`Invalid capo "${value}"`);
+                    const capo = capoFrom(value);
+                    if (capo === null) warnings.push(`Invalid capo "${value}"`);
                     else meta.capo = capo;
                 } else if (mapped === "bpm") {
-                    const bpm = Number.parseFloat(value);
+                    const bpm = Number.parseFloat(normalizeFullWidthDigits(value));
                     if (Number.isNaN(bpm)) warnings.push(`Invalid tempo "${value}"`);
                     else meta.bpm = bpm;
                 } else if (mapped === "timeSignature") {

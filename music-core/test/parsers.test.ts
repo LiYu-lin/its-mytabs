@@ -118,6 +118,74 @@ G       D
         expect(song.sections[0].name).toBe("Intro");
     });
 
+    it("parses a full 中文弹唱谱 with 1=A keys, 变调夹夹2品 and full-width spaces", () => {
+        const text = [
+            "歌名：晴天",
+            "歌手：周杰伦",
+            "原调: 1=A",
+            "选调: 1=G",
+            "变调夹夹2品",
+            "拍号：4/4",
+            "速度：72",
+            "",
+            "[前奏]",
+            "G　　　　D",
+            "（轻声哼唱）",
+            "",
+            "[主歌]",
+            "Em　　　　C　　　　G　　　　D",
+            "故事的小黄花　从出生那年就飘着",
+        ].join("\n");
+        const { song, warnings } = parseTextTab(text);
+        expect(warnings).toEqual([]);
+        expect(song.meta.title).toBe("晴天");
+        expect(song.meta.artist).toBe("周杰伦");
+        // 选调 1=G (written) + capo 2 = sounding A, matching 原调 1=A.
+        expect(song.meta.capo).toBe(2);
+        expect(song.meta.bpm).toBe(72);
+        expect(song.meta.originalKey).toEqual({ root: "A", mode: "major" });
+        expect(song.sections.map((s) => s.name)).toEqual(["Intro", "Verse"]);
+        expect(song.sections[0].bars[0].chords.map((c) => c.root + c.quality)).toEqual(["G", "D"]);
+        expect(song.sections[0].bars[0].lyrics[0].text).toBe("（轻声哼唱）");
+
+        const verse = song.sections[1].bars[0];
+        expect(verse.chords.map((c) => c.root + c.quality)).toEqual(["Em", "C", "G", "D"]);
+        // Full-width space alignment keeps every chord inside the bar and in order.
+        expect(verse.chords[0].beatOffset).toBe(0);
+        expect(verse.chords.slice(1).every((c) => c.beatOffset > 0 && c.beatOffset < 4)).toBe(true);
+        const offsets = verse.chords.map((c) => c.beatOffset);
+        expect([...offsets].sort((a, b) => a - b)).toEqual(offsets);
+        expect(verse.lyrics[0].text).toBe("故事的小黄花　从出生那年就飘着");
+    });
+
+    it("supports 调式, 第２品 capo wording and skips decorative Chinese meta lines", () => {
+        const text = [
+            "Title: 童年",
+            "Artist: 罗大佑",
+            "调式：E",
+            "变调夹：第２品",
+            "Tempo: 80",
+            "节奏型：民谣扫弦",
+            "",
+            "[副歌]",
+            "Am         D         Em         C",
+            "池塘边 榕树上 知了在声声叫着夏天",
+        ].join("\n");
+        const { song, warnings } = parseTextTab(text);
+        expect(warnings).toEqual([]);
+        expect(song.meta.title).toBe("童年");
+        expect(song.meta.capo).toBe(2);
+        expect(song.meta.bpm).toBe(80);
+        // Written E + capo 2 = sounding F#.
+        expect(song.meta.originalKey).toEqual({ root: "F#", mode: "major" });
+        // "节奏型：民谣扫弦" is metadata, not a lyric bar.
+        expect(song.sections.map((s) => s.name)).toEqual(["Chorus"]);
+        const bar = song.sections[0].bars[0];
+        expect(bar.chords.map((c) => c.root + c.quality)).toEqual(["Am", "D", "Em", "C"]);
+        expect(bar.chords[0].beatOffset).toBe(0);
+        expect(bar.lyrics[0].text).toBe("池塘边 榕树上 知了在声声叫着夏天");
+    });
+
     it("auto-detects plain text tab lines and section headers", () => {
         const text = `Intro:
 C   G
