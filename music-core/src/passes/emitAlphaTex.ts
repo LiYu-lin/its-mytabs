@@ -1,4 +1,4 @@
-import type { BarIR, RhythmPattern, SongIR, TabNoteEvent } from "../ir/types.ts";
+import type { BarIR, RhythmPattern, SongIR, TabNoteEvent, TimeSignature } from "../ir/types.ts";
 import { barBeats, barTimeSignature, lowerBarToTab, resolvePatternForBar, type LowerToTabOptions } from "./lowerToTab.ts";
 
 export interface AlphaTexOptions extends LowerToTabOptions {
@@ -59,6 +59,7 @@ function emitBar(
     bar: BarIR,
     options: AlphaTexOptions,
     lines: string[],
+    prevTimeSignature?: TimeSignature,
 ): void {
     const ts = barTimeSignature(bar, song);
     const beats = barBeats(bar, song);
@@ -71,7 +72,11 @@ function emitBar(
     if (sectionName) {
         lines.push(`\\section ${quote(sectionName)}`);
     }
-    lines.push(`\\ts (${ts.numerator} ${ts.denominator})`);
+    // Only re-emit \ts when the time signature actually changes; repeating it
+    // on every bar stacks redundant text on the first beat of each bar.
+    if (!prevTimeSignature || ts.numerator !== prevTimeSignature.numerator || ts.denominator !== prevTimeSignature.denominator) {
+        lines.push(`\\ts (${ts.numerator} ${ts.denominator})`);
+    }
 
     const chordAtBeat = new Map<number, string>();
     for (const chord of bar.chords) {
@@ -156,15 +161,14 @@ export function emitAlphaTex(song: SongIR, options: AlphaTexOptions = {}): strin
     lines.push(`\\tuning (${tuningList.join(" ")})`);
     lines.push(`\\ts (${meta.timeSignature.numerator} ${meta.timeSignature.denominator})`);
 
+    let prevTs: TimeSignature | undefined = meta.timeSignature;
     for (const section of song.sections) {
         let first = true;
         for (const bar of section.bars) {
-            if (first) {
-                emitBar(song, options.includeSections === false ? undefined : section.name, bar, options, lines);
-                first = false;
-            } else {
-                emitBar(song, undefined, bar, options, lines);
-            }
+            const sectionName = first && options.includeSections !== false ? section.name : undefined;
+            emitBar(song, sectionName, bar, options, lines, prevTs);
+            prevTs = barTimeSignature(bar, song);
+            first = false;
         }
     }
 

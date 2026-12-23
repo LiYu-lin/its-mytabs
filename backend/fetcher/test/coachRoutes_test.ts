@@ -64,8 +64,8 @@ Deno.test("coach sub-app: songs library CRUD roundtrip", async () => {
         const listJson = await list.json();
         assertEquals(listJson.ok, true);
         assertEquals(listJson.data.songs.map((s: { id: string }) => s.id).includes("crud-song"), true);
-        // The 3 built-in demo songs are always advertised.
-        assertEquals(listJson.data.demos.length, 3);
+        // The built-in demo songs are always advertised.
+        assertEquals(listJson.data.demos.length, 6);
 
         // GET /songs/:id returns full SongIR + compiled alphaTex.
         const get = await app.request("/songs/crud-song");

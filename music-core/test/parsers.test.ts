@@ -36,6 +36,15 @@ describe("ChordPro parser", () => {
         expect(verse.chords.map((c) => c.beatOffset)).toEqual([0, 1.25, 2.25, 3.5]);
     });
 
+    it("treats Chinese section labels inside ChordPro brackets as sections, not chords", () => {
+        const text = "{title: 测试}\n[前奏] [Em] [C] [G] [D]\n[主歌] [Em]故事[ C]开始";
+        const { song, warnings } = parseChordPro(text);
+        expect(warnings).toEqual([]);
+        expect(song.sections.map((s) => s.name)).toEqual(["Intro", "Verse"]);
+        expect(song.sections[0].bars[0].chords.map((c) => c.root + c.quality)).toEqual(["Em", "C", "G", "D"]);
+        expect(song.sections[1].bars[0].chords.map((c) => c.root + c.quality)).toEqual(["Em", "C"]);
+    });
+
     it("handles ChordPro without metadata or sections", () => {
         const { song, warnings } = parseChordPro("[Am]One [F]two [C]three [G]four");
         expect(warnings).toEqual([]);
@@ -202,6 +211,30 @@ ha ha`;
         expect(warnings.some((w) => w.includes("No chord or lyric lines"))).toBe(true);
         expect(song.sections).toHaveLength(1);
         expect(song.sections[0].bars).toHaveLength(1);
+    });
+
+    it("accepts pipe bar lines, arrows, parentheses, wrapped chords and repeat markers", () => {
+        const cases = [
+            "| Em | C | G | D |\nla la la la",
+            "Em -> C -> G -> D\nla la la la",
+            "(Em)  (C)  (G)  (D)\nla la la la",
+            "(Em)(C)(G)(D)\nla la la la",
+            "Em   C   G   D  x2\nla la la la",
+            "【Em】　【C】　【G】　【D】\nla la la la",
+        ];
+        for (const text of cases) {
+            const { song, warnings } = parseTextTab(text);
+            expect(warnings, text).toEqual([]);
+            expect(song.sections[0].bars[0].chords.map((c) => c.root + c.quality), text).toEqual(["Em", "C", "G", "D"]);
+        }
+    });
+
+    it("maps chord columns correctly when the same chord repeats", () => {
+        const { song } = parseTextTab("C      C      G      D\nla la la la la la la la");
+        const bar = song.sections[0].bars[0];
+        expect(bar.chords.map((c) => c.root + c.quality)).toEqual(["C", "C", "G", "D"]);
+        expect(bar.chords[0].beatOffset).toBeLessThan(bar.chords[1].beatOffset);
+        expect(bar.chords[1].beatOffset).toBeLessThan(bar.chords[2].beatOffset);
     });
 });
 

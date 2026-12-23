@@ -112,10 +112,99 @@ export function createDemoWaltzTripletArpeggio(): SongIR {
     };
 }
 
+export function createDemoScarboroughFair(): SongIR {
+    // Traditional English ballad (public domain) — D Dorian / A minor feel.
+    const sections: SectionIR[] = [];
+    let nextIndex = 0;
+    const add = (id: string, name: string, chords: string[], beatsPerBar = 4) => {
+        const sec = section(id, name, nextIndex, chords, beatsPerBar);
+        nextIndex += sec.bars.length;
+        sections.push(sec);
+    };
+    add("intro", "Intro", ["Am", "G", "Am", "G"]);
+    add("verse", "Verse 1", ["Am", "G", "Am", "C", "Dm", "Am", "G", "Am"]);
+    add("chorus", "Refrain", ["C", "G", "Am", "F", "C", "G", "Am", "Am"]);
+    return {
+        version: "1.0",
+        meta: {
+            id: "demo-scarborough-fair",
+            title: "Scarborough Fair (traditional)",
+            artist: "Traditional English Ballad",
+            originalKey: { root: "A", mode: "minor" },
+            capo: 0,
+            bpm: 88,
+            timeSignature: { numerator: 3, denominator: 4 },
+            tuning: [...STANDARD_TUNING] as [number, number, number, number, number, number],
+        },
+        defaultPatternId: "waltz-strum-3-4",
+        sections,
+    };
+}
+
+export function createDemoDannyBoy(): SongIR {
+    // Traditional Irish melody (public domain) — slow 4/4 in G.
+    const sections: SectionIR[] = [];
+    let nextIndex = 0;
+    const add = (id: string, name: string, chords: string[]) => {
+        const sec = section(id, name, nextIndex, chords, 4);
+        nextIndex += sec.bars.length;
+        sections.push(sec);
+    };
+    add("intro", "Intro", ["G", "G", "C", "G"]);
+    add("verse", "Verse 1", ["G", "Em", "C", "G", "D", "G", "Em", "Am", "D", "G"]);
+    add("chorus", "Refrain", ["G", "C", "G", "Em", "Am", "D", "G", "G"]);
+    return {
+        version: "1.0",
+        meta: {
+            id: "demo-danny-boy",
+            title: "Danny Boy (traditional)",
+            artist: "Traditional Irish Melody",
+            originalKey: { root: "G", mode: "major" },
+            capo: 0,
+            bpm: 68,
+            timeSignature: { numerator: 4, denominator: 4 },
+            tuning: [...STANDARD_TUNING] as [number, number, number, number, number, number],
+        },
+        defaultPatternId: "arpeggio-53231323",
+        sections,
+    };
+}
+
+export function createDemoAmazingGrace(): SongIR {
+    // Traditional hymn (public domain) — 3/4 in G, gentle triplets.
+    const sections: SectionIR[] = [];
+    let nextIndex = 0;
+    const add = (id: string, name: string, chords: string[]) => {
+        const sec = section(id, name, nextIndex, chords, 3);
+        nextIndex += sec.bars.length;
+        sections.push(sec);
+    };
+    add("intro", "Intro", ["G", "C", "G"]);
+    add("verse", "Verse 1", ["G", "C", "G", "G", "D", "G", "Em", "C", "G", "G", "C", "G"]);
+    return {
+        version: "1.0",
+        meta: {
+            id: "demo-amazing-grace",
+            title: "Amazing Grace (traditional)",
+            artist: "Traditional Hymn",
+            originalKey: { root: "G", mode: "major" },
+            capo: 0,
+            bpm: 90,
+            timeSignature: { numerator: 3, denominator: 4 },
+            tuning: [...STANDARD_TUNING] as [number, number, number, number, number, number],
+        },
+        defaultPatternId: "waltz-triplet-arpeggio",
+        sections,
+    };
+}
+
 export const DEMO_SONGS: SongIR[] = [
     createDemoFolkPopStrum(),
     createDemoMelancholicArpeggio(),
     createDemoWaltzTripletArpeggio(),
+    createDemoScarboroughFair(),
+    createDemoDannyBoy(),
+    createDemoAmazingGrace(),
 ];
 
 /**

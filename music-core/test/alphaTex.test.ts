@@ -23,8 +23,8 @@ function parseWithAlphaTab(tex: string): {
 }
 
 describe("AlphaTexEmitter", () => {
-    it("emits all 3 demo songs that parse cleanly through AlphaTexImporter with zero errors", () => {
-        expect(DEMO_SONGS).toHaveLength(3);
+    it("emits all demo songs that parse cleanly through AlphaTexImporter with zero errors", () => {
+        expect(DEMO_SONGS).toHaveLength(6);
         for (const song of DEMO_SONGS) {
             const tex = emitAlphaTex(song);
             expect(tex).toContain("\\title");

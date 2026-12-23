@@ -14,7 +14,7 @@ describe("music-core smoke test", () => {
         expect(typeof core.findRetentionFingers).toBe("function");
         expect(typeof core.detectKey).toBe("function");
         expect(typeof core.PracticeEngine).toBe("function");
-        expect(core.DEMO_SONGS).toHaveLength(3);
+        expect(core.DEMO_SONGS).toHaveLength(6);
         expect(core.BUILT_IN_PATTERNS).toHaveLength(8);
     });
 

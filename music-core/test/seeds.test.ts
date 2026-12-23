@@ -5,9 +5,9 @@ import { noteToPitchClass } from "../src/music/notes.ts";
 import { FunctionalDegreePass } from "../src/passes/functional.ts";
 
 describe("Built-in demo songs", () => {
-    it("ships exactly 3 copyright-safe demos with unique ids", () => {
-        expect(DEMO_SONGS).toHaveLength(3);
-        expect(new Set(DEMO_SONGS.map((s) => s.meta.id)).size).toBe(3);
+    it("ships copyright-safe demos with unique ids", () => {
+        expect(DEMO_SONGS).toHaveLength(6);
+        expect(new Set(DEMO_SONGS.map((s) => s.meta.id)).size).toBe(6);
         expect(DEMO_SONGS.every((s) => s.version === "1.0" && s.sections.length > 0)).toBe(true);
     });
 

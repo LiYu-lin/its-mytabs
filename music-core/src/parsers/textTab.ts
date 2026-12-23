@@ -24,6 +24,33 @@ export interface TextTabParseResult {
 
 const CHORD_TOKEN = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\d|[#b]|\/)*$/;
 const SECTION_LINE = /^\[?\s*(intro|verse|chorus|bridge|outro|pre-chorus|prechorus|interlude|solo|主歌|副歌|前奏|间奏|尾奏|桥段|导歌)\s*(\d+)?\s*\]?\s*[:：]?$/i;
+/** Tokens that carry no chord meaning: bar lines, arrows, dashes, comma separators. */
+const SEPARATOR_TOKEN = /^[|｜\-–—>→~,，;；]+$/;
+/** Repeat markers such as "x2", "×2", "*2" or a bare repeat count. */
+const REPEAT_TOKEN = /^[x×*]?\d+$/i;
+
+/** Strip decorative wrappers from a chord token: "(Em)", "|C|", "Em,", "Em(x2)". */
+function cleanChordToken(raw: string): string {
+    return raw
+        .replace(/[（(][xX×*]?\d+[)）]$/, "")
+        .replace(/^[|｜\[(（【"'`]+/, "")
+        .replace(/[|｜\])）】"'`,、;；]+$/, "")
+        .replace(/->|→|⟶/g, "")
+        .replace(/^[-–—~]+/, "")
+        .replace(/[-–—~]+$/, "");
+}
+
+function isChordToken(token: string): boolean {
+    return token.length > 0 && CHORD_TOKEN.test(token) && parseChord(token) !== null;
+}
+
+/** Split "(Em)(C)(G)" or "【Em】【C】" into individual chord tokens. */
+function splitGroupedChords(raw: string): string[] {
+    if (!/[)）】\]][(（【\[]/.test(raw)) {
+        return [raw];
+    }
+    return raw.match(/[（(【\[][^)）】\]]*[)）】\]]|(?:->|→|⟶)+|[^（(【\[)）】\]]+/g)?.filter(Boolean) ?? [raw];
+}
 
 type MetaField = "title" | "artist" | "key" | "capo" | "bpm" | "timeSignature";
 
@@ -90,8 +117,28 @@ function isChordLine(line: string): boolean {
     if (!trimmed) {
         return false;
     }
-    const tokens = trimmed.split(/\s+/).filter(Boolean);
-    return tokens.length > 0 && tokens.some((t) => parseChord(t) !== null) && tokens.every((t) => CHORD_TOKEN.test(t) && parseChord(t) !== null);
+    const rawTokens = trimmed.split(/\s+/).filter(Boolean);
+    if (rawTokens.length === 0) {
+        return false;
+    }
+    let chordCount = 0;
+    for (const raw of rawTokens) {
+        if (SEPARATOR_TOKEN.test(raw) || REPEAT_TOKEN.test(raw)) {
+            continue;
+        }
+        for (const part of splitGroupedChords(raw)) {
+            if (SEPARATOR_TOKEN.test(part) || REPEAT_TOKEN.test(part)) {
+                continue;
+            }
+            const name = cleanChordToken(part);
+            if (name && isChordToken(name)) {
+                chordCount++;
+                continue;
+            }
+            return false;
+        }
+    }
+    return chordCount > 0;
 }
 
 function parseSectionLine(line: string): string | null {
@@ -123,13 +170,26 @@ function normalizeSectionName(name: string, suffix?: string): string {
 
 function findChordColumns(chordLine: string): ChordEntry[] {
     const entries: ChordEntry[] = [];
-    const regex = /\S+/g;
+    const tokenRegex = /\S+/g;
     let match: RegExpExecArray | null;
-    while ((match = regex.exec(chordLine)) !== null) {
-        entries.push({
-            name: match[0],
-            column: displayWidth(chordLine.slice(0, match.index)),
-        });
+    while ((match = tokenRegex.exec(chordLine)) !== null) {
+        const raw = match[0];
+        if (SEPARATOR_TOKEN.test(raw) || REPEAT_TOKEN.test(raw)) {
+            continue;
+        }
+        let offset = 0;
+        for (const part of splitGroupedChords(raw)) {
+            const column = displayWidth(chordLine.slice(0, match.index + offset));
+            offset += part.length;
+            if (SEPARATOR_TOKEN.test(part) || REPEAT_TOKEN.test(part)) {
+                continue;
+            }
+            const name = cleanChordToken(part);
+            if (!name || !isChordToken(name)) {
+                continue;
+            }
+            entries.push({ name, column });
+        }
     }
     return entries;
 }

@@ -123,12 +123,36 @@ function applyNativeLoop(api: CoachTabApi): void {
 // Coach audio (demo / SongIR) mode
 // ---------------------------------------------------------------------------
 
+/**
+ * alphaTab 1.8.4 NotationElement ids for labels that stack above bar 1 in
+ * the compact coach view: GuitarTuning (8), EffectCapo (15), EffectTempo (33).
+ * The coach controls already show BPM/capo/tuning, so the staff-side copies
+ * are hidden here too (covers the embedded Tab.vue coach view).
+ */
+const COACH_HIDDEN_ELEMENTS = [8, 15, 33];
+
+function hideCoachHeaderMarkers(api: CoachTabApi): void {
+    const elements = api.settings?.notation?.elements;
+    if (!elements || !(elements instanceof Map)) return;
+    let changed = false;
+    for (const id of COACH_HIDDEN_ELEMENTS) {
+        if (elements.get(id) !== false) {
+            elements.set(id, false);
+            changed = true;
+        }
+    }
+    if (changed) {
+        api.updateSettings?.();
+    }
+}
+
 function renderTexNow(): void {
     const api = props.tabApi;
     if (!api) return;
     const tex = store.alphaTex.value;
     if (!tex) return;
     try {
+        hideCoachHeaderMarkers(api);
         api.tex(tex);
         lastSyncedBar = null;
     } catch (error) {

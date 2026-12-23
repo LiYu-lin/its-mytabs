@@ -36,6 +36,13 @@ onMounted(async () => {
         [alphaTab.NotationElement.ScoreMusic, false],
         [alphaTab.NotationElement.ScoreWordsAndMusic, false],
         [alphaTab.NotationElement.ScoreCopyright, false],
+        // These all render on top of bar 1 and overlap each other in the
+        // compact embedded coach view (tempo "= 92", "Capo. fret 2",
+        // "Guitar Standard Tuning"). The coach UI shows BPM/capo/tuning in
+        // its own controls, so hide the duplicated staff-side labels.
+        [alphaTab.NotationElement.EffectTempo, false],
+        [alphaTab.NotationElement.EffectCapo, false],
+        [alphaTab.NotationElement.GuitarTuning, false],
     ]);
     const created = new alphaTab.AlphaTabApi(containerRef.value, {
         notation: {

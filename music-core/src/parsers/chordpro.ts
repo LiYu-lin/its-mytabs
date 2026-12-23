@@ -1,5 +1,6 @@
 import { ChordLyricsPair, ChordProParser, Tag } from "chordsheetjs";
 import type { SongIR, TimeSignature } from "../ir/types.ts";
+import { parseChord } from "../music/chords.ts";
 import { buildSong, displayWidth, parseKeyString, parseTimeSignature, type ChartLine, type ChordEntry, type ParsedMeta } from "./common.ts";
 
 export interface ChordProParseOptions {
@@ -86,8 +87,16 @@ export function parseChordPro(content: string, options: ChordProParseOptions = {
                     const chordsPart = (item.chords ?? "").trim();
                     const lyricsPart = item.lyrics ?? "";
                     if (chordsPart) {
-                        chordEntries.push({ name: chordsPart, column: chordColumn });
-                        hasContent = true;
+                        for (const token of parseChordProChordTokens(chordsPart)) {
+                            if (token.kind === "section") {
+                                currentSection = token.name;
+                                continue;
+                            }
+                            if (token.kind === "chord") {
+                                chordEntries.push({ name: token.name, column: chordColumn });
+                                hasContent = true;
+                            }
+                        }
                     }
                     if (lyricsPart) {
                         lyricText += lyricsPart;
@@ -148,4 +157,49 @@ function sectionNameFromType(type: string | null | undefined): string | undefine
     if (normalized === "intro") return "Intro";
     if (normalized === "outro") return "Outro";
     return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
+const CHORD_NAME_TOKEN = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\d|[#b]|\/)*$/;
+const SECTION_BRACKET_LABEL = /^(intro|verse|chorus|bridge|outro|pre-chorus|prechorus|interlude|solo|主歌|副歌|前奏|间奏|尾奏|桥段|导歌)\s*(\d+)?$/i;
+
+type ChordProToken =
+    | { kind: "chord"; name: string }
+    | { kind: "section"; name: string };
+
+const CN_SECTION_NAMES: Record<string, string> = {
+    主歌: "Verse",
+    副歌: "Chorus",
+    前奏: "Intro",
+    间奏: "Interlude",
+    尾奏: "Outro",
+    桥段: "Bridge",
+    导歌: "Pre-Chorus",
+};
+
+/**
+ * Chinese sheets often write section names as bracket chords, e.g.
+ * "[前奏] [Em] [C] [G] [D]" or "[主歌] [Em]故事[ C]开始". Split such chunks
+ * into chord tokens, section markers and leftover lyric text.
+ */
+function parseChordProChordTokens(chunk: string): ChordProToken[] {
+    const tokens: ChordProToken[] = [];
+    for (const raw of chunk.split(/\s+/).filter(Boolean)) {
+        const name = raw.replace(/^[（(【\["'`]+/, "").replace(/[)）】\]"'`,、;；]+$/, "").trim();
+        if (!name) continue;
+        const sectionMatch = name.match(SECTION_BRACKET_LABEL);
+        if (sectionMatch) {
+            const base = sectionMatch[1].toLowerCase();
+            const pretty = CN_SECTION_NAMES[base] ?? base.charAt(0).toUpperCase() + base.slice(1);
+            tokens.push({ kind: "section", name: sectionMatch[2] ? `${pretty} ${sectionMatch[2]}` : pretty });
+            continue;
+        }
+        if (CHORD_NAME_TOKEN.test(name) && parseChord(name) !== null) {
+            tokens.push({ kind: "chord", name });
+            continue;
+        }
+        // Unknown bracket chunks still flow to buildSong so the existing
+        // "Unrecognized chord" warning is preserved.
+        tokens.push({ kind: "chord", name });
+    }
+    return tokens;
 }
