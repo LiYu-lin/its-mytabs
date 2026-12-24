@@ -43,7 +43,7 @@ import { createCoachApp } from "./fetcher/coachRoutes.ts";
 let httpServer: ServerType;
 
 export async function main() {
-    console.log(`It's MyTabs v${appVersion}`);
+    console.log(`MyTabs Studio v${appVersion} (based on its-mytabs)`);
 
     if (isInitDB()) {
         console.log("Database initialized.");
